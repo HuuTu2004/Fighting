@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#fff5dc">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <meta name="description" content="First-person 3D webcam boxing. Create a room and face a friend online.">
+    <title>Fighting · Boxing 1v1</title>
+  </head>
+  <body>
+    <div id="arena" aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
+    <main class="interface">
+      <header class="top">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>FIGHTING</div>
+        <div class="top-tools">
+          <div class="connection"><span id="network-dot" aria-hidden="true"></span><span id="network">Connecting…</span></div>
+          <button id="sound" class="sound" aria-label="Game sound" aria-pressed="true">Sound on</button>
+        </div>
+      </header>
+
+      <section class="score" id="score" aria-label="Match HUD" hidden>
+        <div class="fighter you">
+          <div class="score-label"><span>YOU</span><span id="your-hp">100</span></div>
+          <meter id="your-bar" min="0" max="100" value="100" aria-label="Your health"></meter>
+          <div class="guard-meter"><span>GUARD</span><meter id="your-guard" min="0" max="100" value="100" aria-label="Your guard integrity"></meter></div>
+        </div>
+        <div class="clock"><span id="timer">1:00</span></div>
+        <div class="fighter opponent">
+          <div class="score-label"><span id="their-hp">100</span><span>RIVAL</span></div>
+          <meter id="their-bar" min="0" max="100" value="100" aria-label="Rival health"></meter>
+          <div class="guard-meter"><meter id="their-guard" min="0" max="100" value="100" aria-label="Rival guard integrity"></meter><span>GUARD</span></div>
+          <span class="charge-flag" id="rival-charge" hidden>CHARGING</span>
+        </div>
+      </section>
+
+      <section class="panel" id="lobby" aria-labelledby="lobby-title">
+        <p class="kicker">BOXING · ONLINE 1V1</p>
+        <h1 id="lobby-title">ENTER <span>THE RING!</span></h1>
+        <p class="intro">Create a room and invite a friend, or join with their room code.</p>
+        <button class="primary" id="create" disabled>Create room</button>
+        <form id="join">
+          <label for="room-code" class="visually-hidden">Room code</label>
+          <input id="room-code" placeholder="ROOM CODE" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+          <button class="secondary" id="join-button" disabled>Join room</button>
+        </form>
+        <p id="error" class="error" role="alert" hidden></p>
+      </section>
+
+      <section class="panel match-panel" id="room" aria-labelledby="room-title" hidden>
+        <p class="kicker">MATCH ROOM</p>
+        <h2 id="room-title">Waiting for a rival</h2>
+        <p class="intro" id="room-help">Share your room code to start the match.</p>
+        <div class="invite" id="invite">
+          <strong id="code"></strong>
+          <button class="secondary" id="copy">Copy invite</button>
+        </div>
+        <button class="primary" id="rematch" hidden>Rematch</button>
+        <button class="text-button" id="leave">Leave room</button>
+      </section>
+
+      <div class="countdown" id="countdown" aria-live="polite" hidden></div>
+      <div class="damage" id="damage" aria-hidden="true"></div>
+      <div class="contact" id="contact" aria-hidden="true" hidden></div>
+      <div class="attack-power" id="attack-power" hidden>
+        <span id="attack-power-label" aria-live="polite">WINDING UP</span>
+        <meter id="attack-power-bar" min="0" max="230" value="0" aria-label="Punch charge"></meter>
+      </div>
+
+      <footer class="bottom">
+        <details class="controls" id="controls">
+          <summary>Controls</summary>
+          <div class="control-body">
+            <dl>
+              <div><dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Move</dd></div>
+              <div><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>Tap for light, hold and release for heavy</dd></div>
+              <div><dt><kbd>Shift</kbd> + <kbd>Q</kbd> / <kbd>E</kbd></dt><dd>Aim high</dd></div>
+              <div><dt><kbd>Space</kbd></dt><dd>Hold to guard</dd></div>
+            </dl>
+            <p>Full body · Show both feet and stand still to calibrate. Step to move and stand still to stop. Choose Upper body to move by leaning or changing your distance from the camera.</p>
+            <p>Move one hand toward the camera to punch in-game. Faster tracked punches hit harder and recover more slowly. Aim higher for a high shot. Raise both hands near shoulder height to guard.</p>
+          </div>
+        </details>
+        <button class="text-button live-leave" id="live-leave" hidden>Leave room</button>
+        <div class="camera">
+          <div class="preview" id="preview" hidden><video id="video" muted playsinline></video><span>WEBCAM</span></div>
+          <div class="camera-actions">
+            <p id="camera-status" role="status">Webcam is off.</p>
+            <select id="camera-mode" aria-label="Webcam tracking mode" hidden>
+              <option value="full">Full body</option>
+              <option value="upper">Upper body</option>
+            </select>
+            <div class="camera-buttons">
+              <button id="calibrate" class="text-button" hidden>Recalibrate</button>
+              <button id="camera-toggle" class="secondary">Enable webcam</button>
+              <button id="phone-camera" class="secondary">Use phone camera</button>
+            </div>
+          </div>
+        </div>
+      </footer>
+      <noscript>Enable JavaScript to play.</noscript>
+    </main>
+    <dialog id="phone-dialog" aria-labelledby="phone-dialog-title">
+      <h2 id="phone-dialog-title">Phone camera</h2>
+      <p id="phone-pair-status" role="status">Connecting…</p>
+      <div id="phone-invite" hidden>
+        <canvas id="phone-qr" aria-label="Camera pairing QR code" role="img"></canvas>
+        <label for="phone-link">Pairing link</label>
+        <input id="phone-link" readonly>
+        <button class="secondary" id="phone-copy">Copy link</button>
+      </div>
+      <p id="phone-local-note" hidden>Open the game from the same HTTPS address on both devices. A localhost link only works on this device.</p>
+      <div class="pair-actions">
+        <button class="secondary" id="phone-refresh">New code</button>
+        <button class="secondary" id="phone-disconnect" hidden>Disconnect phone</button>
+        <button class="text-button" id="phone-close">Done</button>
+      </div>
+    </dialog>
+
+    <template id="phone-view">
+      <main class="phone-view">
+        <div class="brand phone-brand">FIGHTING</div>
+        <section class="phone-card" aria-labelledby="phone-title">
+          <h1 id="phone-title">Phone camera</h1>
+          <p id="receiver-status" role="status">Connecting to display…</p>
+          <div class="phone-preview"><video id="phone-video" muted playsinline></video></div>
+          <p id="receiver-camera-status" role="status">Camera is off.</p>
+          <div class="phone-actions">
+            <select id="receiver-mode" aria-label="Webcam tracking mode">
+              <option value="full">Full body</option>
+              <option value="upper">Upper body</option>
+            </select>
+            <button id="receiver-calibrate" class="secondary" hidden>Recalibrate</button>
+          </div>
+          <p>Set the phone where it can see your head and feet. Stand still in the center to calibrate, then watch the game on your display.</p>
+          <button id="receiver-enable" class="primary" disabled>Enable camera</button>
+        </section>
+      </main>
+    </template>
+    <script type="module" src="/src/entry.js"></script>
+  </body>
+</html>
